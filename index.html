@@ -1,0 +1,216 @@
+<title>SH 청년매입임대주택 2026-1 당첨 예측 도구</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+/* 레이아웃: 왼쪽 조건 패널, 오른쪽 결과 목록. 색은 SH 슬라이드와 같은 파랑 하나만 강조로 쓰고, 당첨 가능성은 초록·황색·적색 상태색으로 구분 */
+:root {
+  --bg: #f4f6fa; --surface: #ffffff; --ink: #1a1f2b; --muted: #596273; --line: #dde2ea;
+  --accent: #3a5bd0; --accent-soft: #e8edfb; --on-accent: #ffffff;
+  --good: #17734a; --good-bg: #e1f3e9; --mid: #8a5a00; --mid-bg: #fff0d2; --low: #a63a3a; --low-bg: #fbe3e3;
+  --font: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11141b; --surface: #1a1f2a; --ink: #edf0f6; --muted: #9ba4b4; --line: #2c3341;
+    --accent: #86a0ff; --accent-soft: #232c4a; --on-accent: #101626;
+    --good: #72d6a3; --good-bg: #16322a; --mid: #f1c46b; --mid-bg: #3a3012; --low: #f19a9a; --low-bg: #3b1f22; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11141b; --surface: #1a1f2a; --ink: #edf0f6; --muted: #9ba4b4; --line: #2c3341;
+  --accent: #86a0ff; --accent-soft: #232c4a; --on-accent: #101626;
+  --good: #72d6a3; --good-bg: #16322a; --mid: #f1c46b; --mid-bg: #3a3012; --low: #f19a9a; --low-bg: #3b1f22; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.55;
+  padding-block: 28px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1120px; margin: 0 auto; }
+h1 { font-size: clamp(24px, 4vw, 32px); font-weight: 800; letter-spacing: -0.02em; margin: 0 0 6px; text-wrap: balance; }
+.sub { color: var(--muted); margin: 0 0 18px; max-width: 62ch; }
+.notice { background: var(--accent-soft); border-radius: 10px; padding: 12px 14px; font-size: 13.5px; margin-bottom: 22px; display: flex; gap: 8px 14px; flex-wrap: wrap; }
+.notice b { color: var(--accent); }
+.layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 24px; align-items: start; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; position: sticky; top: 16px; display: grid; gap: 18px; }
+.field > label, .field > .lab { display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); letter-spacing: 0.02em; margin-bottom: 8px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label { text-align: center; padding: 9px 6px; cursor: pointer; font-weight: 600; font-size: 14px; color: var(--muted); }
+.seg input:checked + label { background: var(--accent); color: var(--on-accent); }
+.seg input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pt { display: flex; align-items: center; gap: 12px; }
+.pt output { min-width: 3.2em; text-align: right; font-weight: 800; font-size: 22px; font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips input { position: absolute; opacity: 0; pointer-events: none; }
+.chips label { border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 13.5px; cursor: pointer; color: var(--muted); background: var(--surface); }
+.chips input:checked + label { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.chips input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+select { width: 100%; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
+.check { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; color: var(--muted); }
+.check input { margin-top: 4px; accent-color: var(--accent); }
+.hint { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; }
+.summary { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; margin: 0 0 12px; }
+.summary strong { font-size: 18px; }
+.tally { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 2px 10px; font-size: 12.5px; font-weight: 700; }
+.pill.high { background: var(--good-bg); color: var(--good); } .pill.mid { background: var(--mid-bg); color: var(--mid); } .pill.low { background: var(--low-bg); color: var(--low); }
+.list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.item { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; grid-template-columns: 56px minmax(0, 1fr) 160px; gap: 6px 14px; align-items: center; }
+.item.top { border-color: var(--accent); }
+.rk { font-size: 12px; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
+.rk b { display: block; font-size: 20px; color: var(--ink); }
+.item.top .rk b { color: var(--accent); }
+.name { font-weight: 700; overflow-wrap: anywhere; }
+.name small { font-weight: 500; color: var(--muted); font-size: 13px; margin-left: 6px; }
+.meta { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.score { text-align: right; }
+.score .pill { margin-bottom: 4px; }
+.pct { font-size: 20px; white-space: nowrap; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 6px; }
+.bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.detail { grid-column: 2 / 4; font-size: 13px; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 6px; display: flex; flex-wrap: wrap; gap: 2px 16px; font-variant-numeric: tabular-nums; }
+.actual { font-weight: 700; }
+.actual.ok { color: var(--good); } .actual.no { color: var(--low); }
+.empty { background: var(--surface); border: 1px dashed var(--line); border-radius: 12px; padding: 28px; text-align: center; color: var(--muted); }
+.foot { margin-top: 24px; font-size: 13px; color: var(--muted); display: grid; gap: 4px; max-width: 80ch; }
+@media (max-width: 860px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .panel { position: static; }
+}
+@media (max-width: 560px) {
+  .item { grid-template-columns: 40px minmax(0, 1fr); }
+  .score { grid-column: 2; text-align: left; display: flex; align-items: center; gap: 10px; }
+  .score .pill { margin: 0; }
+  .score .bar { flex: 1; margin: 0; min-width: 40px; }
+  .detail { grid-column: 1 / -1; }
+}
+</style>
+
+<div class="wrap">
+  <h1>SH 청년매입임대주택 2026-1 당첨 예측 도구</h1>
+  <p class="sub">내 순위와 가점을 넣으면 공고의 주택형마다 당첨 가능성을 계산해 높은 순서로 보여 줍니다.</p>
+  <div class="notice"><span><b>시연</b> 2026-1 공고 54개 주택형을 새 공고처럼 사용합니다.</span></div>
+
+  <div class="layout">
+    <aside class="panel" aria-label="조건">
+      <div class="field">
+        <span class="lab" id="rk-lab">신청 순위</span>
+        <div class="seg" role="radiogroup" aria-labelledby="rk-lab">
+          <input type="radio" name="rank" id="rank1" value="1" checked><label for="rank1">1순위</label>
+          <input type="radio" name="rank" id="rank2" value="2"><label for="rank2">2순위</label>
+        </div>
+      </div>
+      <div class="field">
+        <label for="pt">내 가점</label>
+        <div class="pt"><input type="range" id="pt" min="0" max="13" step="1" value="6"><output id="ptOut" for="pt">6점</output></div>
+        <p class="hint">과거 커트라인은 0~13점이었습니다.</p>
+      </div>
+      <div class="field">
+        <span class="lab" id="gu-lab">자치구</span>
+        <div class="chips" role="group" aria-labelledby="gu-lab" id="guChips"></div>
+      </div>
+      <div class="field">
+        <label for="maxRent">최대 월세 <span id="maxRentOut" style="color:var(--ink)"></span></label>
+        <input type="range" id="maxRent" min="13" max="47" step="1" value="47">
+      </div>
+      <div class="field">
+        <span class="lab" id="st-lab">구조</span>
+        <div class="chips" role="group" aria-labelledby="st-lab" id="stChips"></div>
+      </div>
+      <div class="field">
+        <label for="sort">정렬</label>
+        <select id="sort"><option value="prob">당첨 가능성 높은 순</option><option value="rent">월세 낮은 순</option><option value="area">면적 넓은 순</option></select>
+      </div>
+      <label class="check"><input type="checkbox" id="showActual"><span>실제 마감 결과와 비교해 보기 (시연용)</span></label>
+    </aside>
+
+    <section aria-live="polite">
+      <div class="summary"><strong id="count"></strong><div class="tally" id="tally"></div></div>
+      <ol class="list" id="list"></ol>
+    </section>
+  </div>
+
+  <div class="foot">
+    <span>당첨 가능성은 통계 모델의 예측이며 당첨을 보장하지 않습니다. 비율은 5% 단위로 표시합니다.</span>
+    <span>1순위 마감 시 가점 예측의 평균 오차는 약 1.5점, 2순위 마감 시 가점 예측은 평균(기준선)과 거의 차이가 없어 2순위 신청자의 결과는 참고용입니다.</span>
+    <span>모델은 로지스틱 회귀(1순위 마감 확률)와 릿지 회귀(순위별 커트라인 가점)를 합쳐 당첨 확률을 계산합니다.</span>
+  </div>
+</div>
+
+<script>
+const DATA = {"model": {"A": {"cols": ["ls_type", "ls_round", "area", "rent", "st_score", "sep", "struct_기타", "gu_금천구", "gu_영등포구", "gu_관악구"], "mean": [1.1208374991242698, 5.368129652151359, 30.138166666666663, 25.191694365049838, 2.58, 0.38333333333333336, 0.043333333333333335, 0.16666666666666666, 0.26, 0.21333333333333335], "scale": [1.077959961145702, 0.5254938089344954, 7.390652179536586, 7.55568398294302, 1.7484088004049092, 0.48619840486049415, 0.20360637405433937, 0.37267799624996495, 0.4386342439892262, 0.4096611065529925], "coef": [-0.3501491964135097, -0.4637869981335731, 0.5064340120954639, 0.22701939872147522, 0.7017351264013969, 0.41296467251146257, 0.3119080371634096, 0.06799823596074996, -0.04483366197068765, 0.47321589777770295], "intercept": 0.19374755651162237}, "B1": {"cols": ["ls_type_rel", "ls_round", "area_rel", "rent_rel", "st_score_rel", "sep", "struct_기타", "gu_금천구", "gu_영등포구", "gu_관악구"], "mean": [2.6645352591003756e-17, 5.368129652151359, -3.671137468093851e-16, 7.164639252247677e-16, -3.552713678800501e-17, 0.38333333333333336, 0.043333333333333335, 0.16666666666666666, 0.26, 0.21333333333333335], "scale": [1.004154629158943, 0.5254938089344954, 7.139153557356819, 7.238524000117167, 1.7354385777405748, 0.48619840486049415, 0.20360637405433937, 0.37267799624996495, 0.4386342439892262, 0.4096611065529925], "coef": [-0.467340565691208, -1.0109206770089298, 0.28647681117393853, 0.6487331045363058, 0.5317388527585714, 0.2497262353722112, 0.44640087886414404, -0.09874145540416503, -0.13014151302376617, 0.13649328799234217], "intercept": 4.585606919540249, "sd": 1.9168565293245758}, "B2": {"cols": ["area", "rent", "st_score", "sep", "struct_기타", "gu_금천구", "gu_영등포구", "gu_관악구"], "mean": [30.138166666666663, 25.191694365049838, 2.58, 0.38333333333333336, 0.043333333333333335, 0.16666666666666666, 0.26, 0.21333333333333335], "scale": [7.390652179536586, 7.55568398294302, 1.7484088004049092, 0.48619840486049415, 0.20360637405433937, 0.37267799624996495, 0.4386342439892262, 0.4096611065529925], "coef": [0.30653816031040004, 0.15602179032707614, 0.35288270185573417, 0.1522890530429967, 6.475531199668642e-30, 0.018880279652730727, -0.0947403520979472, 0.24444975203866853], "intercept": 6.629931156735642, "sd": 1.3433038204928478}}, "listings": [{"id": 0, "gu": "관악구", "name": "", "addr": "관악구 남부순환로157길 3 (신림동)", "type": "26B", "supply_type": 2, "supply_round": 168, "area": 26.06, "rent": 308150, "st500": 0, "st700": 0, "st1km": 2, "structure": "개방형 원룸", "win_rank": 1, "win_pt": 6.0, "ref": {"p": 0.6721194632594274, "mu1": 5.102619500088571, "mu2": 6.856898356076413}}, {"id": 1, "gu": "관악구", "name": "STAY온 II", "addr": "관악구 남부순환로 1519 (신림동, STAY온Ⅱ)", "type": "26B", "supply_type": 4, "supply_round": 168, "area": 27.16, "rent": 324675, "st500": 0, "st700": 0, "st1km": 2, "structure": "개방형 원룸", "win_rank": 1, "win_pt": 7.0, "ref": {"p": 0.6496866074055504, "mu1": 4.972265121098426, "mu2": 6.936645923133017}}, {"id": 2, "gu": "관악구", "name": "한별 #6", "addr": "관악구 남부순환로 1524 (신림동, 한별 #6)", "type": "26A", "supply_type": 1, "supply_round": 168, "area": 26.01, "rent": 312950, "st500": 0, "st700": 0, "st1km": 2, "structure": "분리형 원룸", "win_rank": 1, "win_pt": 5.0, "ref": {"p": 0.8585513376677941, "mu1": 5.97985765827244, "mu2": 7.177960426930121}}, {"id": 3, "gu": "관악구", "name": "T&K신림1", "addr": "관악구 조원중앙로 59-3 (신림동, T&K신림1)", "type": "29A", "supply_type": 1, "supply_round": 168, "area": 29.8, "rent": 310800, "st500": 0, "st700": 2, "st1km": 2, "structure": "분리형 원룸", "win_rank": 1, "win_pt": 7.0, "ref": {"p": 0.9457957329504665, "mu1": 6.725472861855745, "mu2": 7.734378132856769}}, {"id": 4, "gu": "관악구", "name": "경호빌", "addr": "관악구 조원로16가길 41 (신림동, 경호빌)", "type": "28B", "supply_type": 2, "supply_round": 168, "area": 27.54, "rent": 284775, "st500": 0, "st700": 1, "st1km": 1, "structure": "개방형 원룸", "win_rank": 2, "win_pt": 8.0, "ref": {"p": 0.6789539538095057, "mu1": 4.952516183294645, "mu2": 6.8700151101284614}}, {"id": 5, "gu": "관악구", "name": "T&K신림III", "addr": "관악구 남부순환로151길 34 (신림동, T&K신림Ⅲ)", "type": "38A", "supply_type": 1, "supply_round": 168, "area": 37.9, "rent": 388300, "st500": 0, "st700": 1, "st1km": 1, "structure": "분리형 원룸", "win_rank": 1, "win_pt": 9.0, "ref": {"p": 0.9450312437682612, "mu1": 7.132278306974111, "mu2": 7.826710324773245}}, {"id": 6, "gu": "관악구", "name": "남현주택", "addr": "관악구 승방1길 76 (남현동, 남현주택)", "type": "34B", "supply_type": 1, "supply_round": 168, "area": 29.86, "rent": 349000, "st500": 0, "st700": 1, "st1km": 1, "structure": "개방형 원룸", "win_rank": 1, "win_pt": 8.0, "ref": {"p": 0.7901893451862534, "mu1": 5.943806816777139, "mu2": 7.098862523155627}}, {"id": 7, "gu": "관악구", "name": "T&K신림Ⅳ", "addr": "관악구 남부순환로155길 23 (신림동, T&K신림Ⅳ)", "type": "38A", "supply_type": 1, "supply_round": 168, "area": 38.55, "rent": 322650, "st500": 0, "st700": 1, "st1km": 1, "structure": "분리형 원룸", "win_rank": 1, "win_pt": 8.0, "ref": {"p": 0.9365374909744943, "mu1": 6.569990880248269, "mu2": 7.718105459565157}}, {"id": 8, "gu": "관악구", "name": "나르하우스", "addr": "관악구 관천로15길 31 (신림동, 나르하우스)", "type": "27B", "supply_type": 1, "supply_round": 168, "area": 26.21, "rent": 212350, "st500": 0, "st700": 1, "st1km": 4, "structure": "개방형 원룸", "win_rank": 1, "win_pt": 6.0, "ref": {"p": 0.8663939712375679, "mu1": 5.491853433563591, "mu2": 7.270789059366262}}, {"id": 9, "gu": "관악구", "name": "꿈의궁전", "addr": "관악구 양녕로2길 32 (봉천동, 꿈의궁전)", "type": "37B", "supply_type": 1, "supply_round": 168, "area": 36.22, "rent": 320550, "st500": 1, "st700": 2, "st1km": 2, "structure": "개방형 원룸", "win_rank": 1, "win_pt": 8.0, "ref": {"p": 0.9468722646132931, "mu1": 6.863243495892947, "mu2": 7.909397103594136}}, {"id": 10, "gu": "관악구", "name": "B동", "addr": "관악구 신림로21길 79 (신림동)", "type": "39A", "supply_type": 1, "supply_round": 168, "area": 39.63, "rent": 339950, "st500": 0, "st700": 1, "st1km": 2, "structure": "분리형 원룸", "win_rank": 1, "win_pt": 8.0, "ref": {"p": 0.9615460866084302, "mu1": 7.074775480576704, "mu2": 8.000454614827504}}, {"id": 11, "gu": "관악구", "name": "청춘가옥", "addr": "관악구 법원단지5길 50 (신림동, 청춘가옥)", "type": "18B", "supply_type": 6, "supply_round": 168, "area": 18.12, "rent": 134708, "st500": 0, "st700": 0, "st1km": 0, "structure": "개방형 원룸", "win_rank": 2, "win_pt": 8.0, "ref": {"p": 0.18138576983512172, "mu1": 2.1054803592181166, "mu2": 5.765763676653323}}, {"id": 12, "gu": "관악구", "name": "호거나우", "addr": "관악구 남부순환로168가길 25 (신림동, 호거나우)", "type": "28B", "supply_type": 4, "supply_round": 168, "area": 28.94, "rent": 236312, "st500": 1, "st700": 2, "st1km": 2, "structure": "개방형 원룸", "win_rank": 1, "win_pt": 6.0, "ref": {"p": 0.8426670595939233, "mu1": 5.170968025298603, "mu2": 7.433501405772075}}, {"id": 13, "gu": "관악구", "name": "호거나우", "addr": "관악구 남부순환로168가길 25 (신림동, 호거나우)", "type": "30A", "supply_type": 1, "supply_round": 168, "area": 28.57, "rent": 247450, "st500": 1, "st700": 2, "st1km": 2, "structure": "분리형 원룸", "win_rank": 1, "win_pt": 8.0, "ref": {"p": 0.9519374889707236, "mu1": 6.41475902196139, "mu2": 7.754377685188983}}, {"id": 14, "gu": "관악구", "name": "호거나우", "addr": "관악구 남부순환로168가길 25 (신림동, 호거나우)", "type": "33B", "supply_type": 4, "supply_round": 168, "area": 29.98, "rent": 242062, "st500": 1, "st700": 2, "st1km": 2, "structure": "개방형 원룸", "win_rank": 1, "win_pt": 6.0, "ref": {"p": 0.8540528885096287, "mu1": 5.264233504812962, "mu2": 7.488510449445164}}, {"id": 15, "gu": "관악구", "name": "호거나우", "addr": "관악구 남부순환로168가길 25 (신림동, 호거나우)", "type": "37B", "supply_type": 4, "supply_round": 168, "area": 29.99, "rent": 250612, "st500": 1, "st700": 2, "st1km": 2, "structure": "개방형 원룸", "win_rank": 1, "win_pt": 8.0, "ref": {"p": 0.8573098037835117, "mu1": 5.341261839237919, "mu2": 7.506580615165001}}, {"id": 16, "gu": "관악구", "name": "호거나우", "addr": "관악구 남부순환로168가길 25 (신림동, 호거나우)", "type": "44A", "supply_type": 1, "supply_round": 168, "area": 44.95, "rent": 343350, "st500": 1, "st700": 2, "st1km": 2, "structure": "분리형 원룸", "win_rank": 1, "win_pt": 11.0, "ref": {"p": 0.9878302330014235, "mu1": 7.931526222147595, "mu2": 8.631791842685253}}, {"id": 17, "gu": "구로구", "name": "개봉파크빌2", "addr": "구로구 경인로33마길 4-7 (개봉동, 개봉파크빌Ⅱ)", "type": "29B", "supply_type": 1, "supply_round": 168, "area": 29.53, "rent": 158050, "st500": 0, "st700": 0, "st1km": 1, "structure": "개방형 원룸", "win_rank": 2, "win_pt": 8.0, "ref": {"p": 0.304327680376377, "mu1": 3.579640942873284, "mu2": 5.892328426371292}}, {"id": 18, "gu": "구로구", "name": "개봉파크빌2", "addr": "구로구 경인로33마길 4-7 (개봉동, 개봉파크빌Ⅱ)", "type": "38A", "supply_type": 1, "supply_round": 168, "area": 38.3, "rent": 208250, "st500": 0, "st700": 0, "st1km": 1, "structure": "분리형 원룸", "win_rank": 1, "win_pt": 8.0, "ref": {"p": 0.6844686374238171, "mu1": 4.8950938489301645, "mu2": 6.672962105889898}}, {"id": 19, "gu": "구로구", "name": "계림 웨스트벨리", "addr": "구로구 경인로 70 (오류동, 계림 웨스트벨리)", "type": "49A", "supply_type": 10, "supply_round": 168, "area": 49.12, "rent": 318290, "st500": 0, "st700": 1, "st1km": 2, "structure": "분리형 원룸", "win_rank": 1, "win_pt": 8.0, "ref": {"p": 0.870028630619106, "mu1": 5.856639124184353, "mu2": 7.752627163836739}}, {"id": 20, "gu": "구로구", "name": "명진하이빌", "addr": "구로구 부일로17길 44 (궁동)", "type": "24B", "supply_type": 1, "supply_round": 168, "area": 24.43, "rent": 163600, "st500": 0, "st700": 0, "st1km": 1, "structure": "개방형 원룸", "win_rank": 1, "win_pt": 5.0, "ref": {"p": 0.23874571717906148, "mu1": 3.424730759498571, "mu2": 5.6922589549784774}}, {"id": 21, "gu": "구로구", "name": "하늘사랑채3차", "addr": "구로구 고척로33나길 4, 하늘사랑채3차 (고척동)", "type": "23B", "supply_type": 1, "supply_round": 168, "area": 24.09, "rent": 163600, "st500": 0, "st700": 0, "st1km": 0, "structure": "개방형 원룸", "win_rank": 2, "win_pt": 8.0, "ref": {"p": 0.17019825300102973, "mu1": 3.1046871168844374, "mu2": 5.476326181091147}}, {"id": 22, "gu": "구로구", "name": "모던하우스", "addr": "구로구 개봉로15길 36-25, 모던하우스 (개봉동)", "type": "28B", "supply_type": 2, "supply_round": 168, "area": 28.01, "rent": 187075, "st500": 0, "st700": 1, "st1km": 2, "structure": "개방형 원룸", "win_rank": 2, "win_pt": 8.0, "ref": {"p": 0.4338501080962071, "mu1": 4.068980765609351, "mu2": 6.292881181385525}}, {"id": 23, "gu": "구로구", "name": "모던하우스", "addr": "구로구 개봉로15길 36-25, 모던하우스 (개봉동)", "type": "33A", "supply_type": 1, "supply_round": 168, "area": 33.43, "rent": 215400, "st500": 0, "st700": 1, "st1km": 2, "structure": "분리형 원룸", "win_rank": 2, "win_pt": 8.0, "ref": {"p": 0.7798634410957654, "mu1": 5.37655311544544, "mu2": 6.889397705654722}}, {"id": 24, "gu": "구로구", "name": "도담마을", "addr": "구로구 가마산로20라길 13 (구로동, 도담마을)", "type": "26B", "supply_type": 2, "supply_round": 168, "area": 26.25, "rent": 237750, "st500": 0, "st700": 1, "st1km": 2, "structure": "개방형 원룸", "win_rank": 2, "win_pt": 8.0, "ref": {"p": 0.44164161491658716, "mu1": 4.452517220164642, "mu2": 6.324524401576546}}, {"id": 25, "gu": "구로구", "name": "하늘사랑채", "addr": "구로구 고척로21가길 32-10 (개봉동, 하늘사랑채)", "type": "36A", "supply_type": 1, "supply_round": 168, "area": 36.48, "rent": 235000, "st500": 0, "st700": 0, "st1km": 1, "structure": "분리형 원룸", "win_rank": 1, "win_pt": 7.0, "ref": {"p": 0.6748152192232681, "mu1": 5.061801318619052, "mu2": 6.652712589426537}}, {"id": 26, "gu": "구로구", "name": "하늘사랑채6차", "addr": "구로구 경인로15가길 38 (오류동, 하늘사랑채6차)", "type": "21B", "supply_type": 1, "supply_round": 168, "area": 21.6, "rent": 138000, "st500": 0, "st700": 1, "st1km": 2, "structure": "개방형 원룸", "win_rank": 2, "win_pt": 6.0, "ref": {"p": 0.3480332610579742, "mu1": 3.694537244861725, "mu2": 5.925679139409967}}, {"id": 27, "gu": "구로구", "name": "예하임", "addr": "구로구 오리로22나길 16-50 (궁동, 예하임)", "type": "24A", "supply_type": 1, "supply_round": 168, "area": 24.78, "rent": 173700, "st500": 0, "st700": 0, "st1km": 0, "structure": "분리형 원룸", "win_rank": 2, "win_pt": 8.0, "ref": {"p": 0.3413643425221042, "mu1": 3.7365239528796774, "mu2": 5.839025123110715}}, {"id": 28, "gu": "구로구", "name": "아이빌11차", "addr": "구로구 경인로47다길 20-3 (고척동, 아이빌11차)", "type": "29B", "supply_type": 3, "supply_round": 168, "area": 29.43, "rent": 244617, "st500": 0, "st700": 0, "st1km": 2, "structure": "개방형 원룸", "win_rank": 2, "win_pt": 8.0, "ref": {"p": 0.37074372789714033, "mu1": 4.146556939481684, "mu2": 6.268768187012795}}, {"id": 29, "gu": "구로구", "name": "청정마을", "addr": "구로구 가마산로20나길 23 (구로동, 청정마을)", "type": "36A", "supply_type": 3, "supply_round": 168, "area": 34.62, "rent": 289150, "st500": 0, "st700": 1, "st1km": 2, "structure": "분리형 원룸", "win_rank": 1, "win_pt": 5.0, "ref": {"p": 0.7705017912091902, "mu1": 5.573967488888077, "mu2": 7.091045444283553}}, {"id": 30, "gu": "구로구", "name": "삼화에코빌", "addr": "구로구 개봉로17나길 106 (개봉동, 삼화에코빌)", "type": "32B", "supply_type": 1, "supply_round": 168, "area": 31.57, "rent": 293800, "st500": 1, "st700": 1, "st1km": 2, "structure": "개방형 원룸", "win_rank": 2, "win_pt": 8.0, "ref": {"p": 0.7160517672227568, "mu1": 5.7973245823707975, "mu2": 6.862750956247269}}, {"id": 31, "gu": "구로구", "name": "삼화에코빌", "addr": "구로구 개봉로17나길 106 (개봉동, 삼화에코빌)", "type": "41A", "supply_type": 1, "supply_round": 168, "area": 41.71, "rent": 379850, "st500": 1, "st700": 1, "st1km": 2, "structure": "분리형 원룸", "win_rank": 1, "win_pt": 6.0, "ref": {"p": 0.9386421875547453, "mu1": 7.48904815865837, "mu2": 7.774236185842088}}, {"id": 32, "gu": "구로구", "name": "오크트리빌 구로 1차", "addr": "구로구 구로중앙로28다길 46 (구로동, 오크트리빌 구로 1차)", "type": "28A", "supply_type": 1, "supply_round": 168, "area": 29.29, "rent": 260850, "st500": 0, "st700": 1, "st1km": 2, "structure": "분리형 원룸", "win_rank": 1, "win_pt": 8.0, "ref": {"p": 0.7535698182148799, "mu1": 5.617758330655808, "mu2": 6.811537516505384}}, {"id": 33, "gu": "구로구", "name": "백년빌", "addr": "구로구 개봉로17길 30-4 (개봉동, 백년빌)", "type": "45C", "supply_type": 1, "supply_round": 168, "area": 45.27, "rent": 230250, "st500": 0, "st700": 1, "st1km": 2, "structure": "2룸", "win_rank": 1, "win_pt": 9.0, "ref": {"p": 0.9428566199542019, "mu1": 7.663592278291252, "mu2": 7.097919659131846}}, {"id": 34, "gu": "금천구", "name": "", "addr": "금천구 금하로23나길 29 (시흥동, 아이빌10차)", "type": "44A", "supply_type": 1, "supply_round": 168, "area": 44.22, "rent": 320000, "st500": 0, "st700": 0, "st1km": 0, "structure": "분리형 원룸", "win_rank": 1, "win_pt": 8.0, "ref": {"p": 0.7853148804803223, "mu1": 5.562826704995581, "mu2": 6.998092326889423}}, {"id": 35, "gu": "금천구", "name": "", "addr": "금천구 독산로50길 130-9 (시흥동)", "type": "-", "supply_type": 3, "supply_round": 168, "area": 26.95, "rent": 220883, "st500": 0, "st700": 0, "st1km": 0, "structure": "개방형 원룸", "win_rank": 2, "win_pt": 3.0, "ref": {"p": 0.1993231450945792, "mu1": 2.956585348165154, "mu2": 5.763897735841191}}, {"id": 36, "gu": "금천구", "name": "독산리젠트빌", "addr": "금천구 벚꽃로12길 19 (독산동)", "type": "26A", "supply_type": 1, "supply_round": 168, "area": 26.57, "rent": 255050, "st500": 1, "st700": 1, "st1km": 1, "structure": "분리형 원룸", "win_rank": 1, "win_pt": 9.0, "ref": {"p": 0.7495831696816481, "mu1": 5.191679311473452, "mu2": 6.737405862461786}}, {"id": 37, "gu": "금천구", "name": "아이유하임", "addr": "금천구 독산로 293 (독산동, 아이유하임)", "type": "29B", "supply_type": 32, "supply_round": 168, "area": 29.06, "rent": 287867, "st500": 0, "st700": 0, "st1km": 0, "structure": "개방형 원룸", "win_rank": 2, "win_pt": 8.0, "ref": {"p": 0.14020513205742444, "mu1": 2.5399033121793866, "mu2": 5.9897320115053265}}, {"id": 38, "gu": "금천구", "name": "은슬림10", "addr": "금천구 탑골로7길 11 (시흥동)", "type": "19B", "supply_type": 3, "supply_round": 168, "area": 18.84, "rent": 155167, "st500": 0, "st700": 0, "st1km": 0, "structure": "개방형 원룸", "win_rank": 2, "win_pt": 3.0, "ref": {"p": 0.1049204798246109, "mu1": 2.042183015798727, "mu2": 5.291821333155447}}, {"id": 39, "gu": "금천구", "name": "", "addr": "금천구 독산로22길 93-7 (시흥동)", "type": "29B", "supply_type": 7, "supply_round": 168, "area": 25.01, "rent": 138064, "st500": 0, "st700": 0, "st1km": 0, "structure": "개방형 원룸", "win_rank": 1, "win_pt": 2.0, "ref": {"p": 0.11430223946370732, "mu1": 1.742156271515491, "mu2": 5.512415431854437}}, {"id": 40, "gu": "금천구", "name": "", "addr": "금천구 독산로22길 93-7 (시흥동)", "type": "35B", "supply_type": 3, "supply_round": 168, "area": 28.34, "rent": 156183, "st500": 0, "st700": 0, "st1km": 0, "structure": "개방형 원룸", "win_rank": 1, "win_pt": 2.0, "ref": {"p": 0.18396960550439306, "mu1": 2.4325064333263025, "mu2": 5.687947169348144}}, {"id": 41, "gu": "금천구", "name": "", "addr": "금천구 독산로22길 93-7 (시흥동)", "type": "41D", "supply_type": 2, "supply_round": 168, "area": 25.0, "rent": 145950, "st500": 0, "st700": 0, "st1km": 0, "structure": "복층형 원룸", "win_rank": 1, "win_pt": 8.0, "ref": {"p": 0.47859441652737117, "mu1": 4.587943252825971, "mu2": 5.528284345296069}}, {"id": 42, "gu": "금천구", "name": "2동(-)", "addr": "금천구 범안로12길 50 (독산동)", "type": "-", "supply_type": 3, "supply_round": 168, "area": 29.92, "rent": 232750, "st500": 1, "st700": 1, "st1km": 2, "structure": "분리형 원룸", "win_rank": 1, "win_pt": 4.0, "ref": {"p": 0.7864134128031719, "mu1": 4.921347381031998, "mu2": 7.032134219983435}}, {"id": 43, "gu": "금천구", "name": "아이빌7차(-)", "addr": "금천구 독산로20길 13 (시흥동, 아이빌7차)", "type": "-", "supply_type": 1, "supply_round": 168, "area": 28.01, "rent": 165300, "st500": 0, "st700": 0, "st1km": 0, "structure": "개방형 원룸", "win_rank": 2, "win_pt": 8.0, "ref": {"p": 0.24452223044849847, "mu1": 3.012271812931621, "mu2": 5.6930854789479985}}, {"id": 44, "gu": "영등포구", "name": "양평에스하임Ⅱ 가동", "addr": "영등포구 양평로28마길 24 (양평동6가, 양평에스하임Ⅱ)", "type": "28A", "supply_type": 3, "supply_round": 168, "area": 30.04, "rent": 352850, "st500": 0, "st700": 2, "st1km": 2, "structure": "분리형 원룸", "win_rank": 1, "win_pt": 7.0, "ref": {"p": 0.800248359909409, "mu1": 5.9707804200979515, "mu2": 7.018462476642953}}, {"id": 45, "gu": "영등포구", "name": "양평에스하임Ⅱ 가동", "addr": "영등포구 양평로28마길 24 (양평동6가, 양평에스하임Ⅱ)", "type": "39A", "supply_type": 3, "supply_round": 168, "area": 39.5, "rent": 467000, "st500": 0, "st700": 2, "st1km": 2, "structure": "분리형 원룸", "win_rank": 1, "win_pt": 8.0, "ref": {"p": 0.9152163343770597, "mu1": 7.373425587706972, "mu2": 7.646544969746495}}, {"id": 46, "gu": "영등포구", "name": "경동파크빌", "addr": "영등포구 대림로35나길 14 (대림동, 경동파크빌)", "type": "35A", "supply_type": 1, "supply_round": 168, "area": 35.48, "rent": 365350, "st500": 1, "st700": 1, "st1km": 1, "structure": "분리형 원룸", "win_rank": 2, "win_pt": 6.0, "ref": {"p": 0.8524156702367824, "mu1": 6.506003755827951, "mu2": 7.068075686736647}}, {"id": 47, "gu": "영등포구", "name": "명지파크빌", "addr": "영등포구 대림로16길 9 (대림동, 명지파크빌)", "type": "45A", "supply_type": 1, "supply_round": 168, "area": 44.49, "rent": 426650, "st500": 1, "st700": 1, "st1km": 2, "structure": "분리형 원룸", "win_rank": 1, "win_pt": 8.0, "ref": {"p": 0.9505750409248136, "mu1": 7.723337985750648, "mu2": 7.7701914498788165}}, {"id": 48, "gu": "영등포구", "name": "양평바로지음", "addr": "영등포구 선유로24길 3-1 (양평동1가)", "type": "23B", "supply_type": 2, "supply_round": 168, "area": 23.2, "rent": 260625, "st500": 2, "st700": 3, "st1km": 3, "structure": "개방형 원룸", "win_rank": 1, "win_pt": 8.0, "ref": {"p": 0.8219772862296554, "mu1": 5.770443403881036, "mu2": 7.038421570623355}}, {"id": 49, "gu": "영등포구", "name": "민하우스2", "addr": "영등포구 가마산로46가길 5 (대림동)", "type": "29B", "supply_type": 1, "supply_round": 168, "area": 29.06, "rent": 267300, "st500": 0, "st700": 0, "st1km": 2, "structure": "개방형 원룸", "win_rank": 1, "win_pt": 8.0, "ref": {"p": 0.4423621434953496, "mu1": 4.5496076804147885, "mu2": 6.084272639545356}}, {"id": 50, "gu": "영등포구", "name": "현도빌리지Ⅶ", "addr": "영등포구 대림로31가길 5 (대림동, 현도빌리지 Ⅶ)", "type": "37A", "supply_type": 2, "supply_round": 168, "area": 37.08, "rent": 385400, "st500": 1, "st700": 1, "st1km": 1, "structure": "분리형 원룸", "win_rank": 1, "win_pt": 8.0, "ref": {"p": 0.8453260143545817, "mu1": 6.427305014316004, "mu2": 7.1758404697078335}}, {"id": 51, "gu": "영등포구", "name": "현도빌리지VIII", "addr": "영등포구 대림로34길 17 (대림동, 현도빌리지Ⅷ)", "type": "33A", "supply_type": 1, "supply_round": 168, "area": 32.58, "rent": 324100, "st500": 0, "st700": 0, "st1km": 2, "structure": "분리형 원룸", "win_rank": 1, "win_pt": 6.0, "ref": {"p": 0.7368498250841874, "mu1": 5.7135416096872005, "mu2": 6.660783584377256}}, {"id": 52, "gu": "영등포구", "name": "대림하이츠", "addr": "영등포구 디지털로38길 8-12 (대림동)", "type": "32A", "supply_type": 2, "supply_round": 168, "area": 31.47, "rent": 272850, "st500": 1, "st700": 2, "st1km": 2, "structure": "분리형 원룸", "win_rank": 1, "win_pt": 5.0, "ref": {"p": 0.8555150866856911, "mu1": 5.806291063011983, "mu2": 7.114407867646179}}, {"id": 53, "gu": "영등포구", "name": "SW740", "addr": "영등포구 대림로 203 (대림동)", "type": "28B", "supply_type": 11, "supply_round": 168, "area": 28.73, "rent": 310005, "st500": 0, "st700": 1, "st1km": 1, "structure": "개방형 원룸", "win_rank": 2, "win_pt": 8.0, "ref": {"p": 0.2880689792879907, "mu1": 3.803096326934493, "mu2": 6.158768547922555}}], "round": "2026-1"};
+/*CALC-START*/
+const M = DATA.model;
+const phi = (z) => { // 표준정규 누적확률 (Abramowitz-Stegun 7.1.26)
+  const t = 1 / (1 + 0.3275911 * Math.abs(z) / Math.SQRT2);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z / 2);
+  return z >= 0 ? 0.5 * (1 + y) : 0.5 * (1 - y);
+};
+const L = DATA.listings;
+const base = (r) => ({
+  ls_type: Math.log(r.supply_type), ls_round: Math.log(r.supply_round), area: r.area, rent: r.rent / 10000,
+  st_score: 3 * r.st500 + 2 * (r.st700 - r.st500) + (r.st1km - r.st700),
+  sep: r.structure === "분리형 원룸" ? 1 : 0, "struct_기타": ["개방형 원룸", "분리형 원룸"].includes(r.structure) ? 0 : 1,
+  "gu_금천구": r.gu === "금천구" ? 1 : 0, "gu_영등포구": r.gu === "영등포구" ? 1 : 0, "gu_관악구": r.gu === "관악구" ? 1 : 0,
+});
+const feats = L.map(base);
+const roundMean = {};
+["ls_type", "area", "rent", "st_score"].forEach((c) => { roundMean[c] = feats.reduce((s, f) => s + f[c], 0) / feats.length; }); // 같은 회차 평균
+feats.forEach((f) => { ["ls_type", "area", "rent", "st_score"].forEach((c) => { f[c + "_rel"] = f[c] - roundMean[c]; }); });
+const lin = (m, f) => m.cols.reduce((s, c, i) => s + m.coef[i] * (f[c] - m.mean[i]) / m.scale[i], m.intercept);
+const pred = feats.map((f) => ({ p: 1 / (1 + Math.exp(-lin(M.A, f))), mu1: lin(M.B1, f), mu2: lin(M.B2, f) }));
+// 당첨 확률: 1순위 신청 (1-p)+p·Φ((가점+0.5-μ1)/sd1), 2순위 신청 (1-p)·Φ((가점+0.5-μ2)/sd2)
+const winProb = (q, rank, pt) => rank === 1
+  ? (1 - q.p) + q.p * phi((pt + 0.5 - q.mu1) / M.B1.sd)
+  : (1 - q.p) * phi((pt + 0.5 - q.mu2) / M.B2.sd);
+/*CALC-END*/
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const GUS = ["구로구", "금천구", "영등포구", "관악구"];
+const STS = [["개방형 원룸", "개방형"], ["분리형 원룸", "분리형"], ["기타", "2룸·복층"]];
+const stKey = (s) => (s === "개방형 원룸" || s === "분리형 원룸") ? s : "기타";
+const chips = (box, items, name) => { box.innerHTML = items.map(([v, t], i) => `<input type="checkbox" id="${name}${i}" value="${v}" checked><label for="${name}${i}">${t}</label>`).join(""); };
+chips($("guChips"), GUS.map((g) => [g, g.slice(0, -1)]), "gu");
+chips($("stChips"), STS, "st");
+const checked = (box) => [...box.querySelectorAll("input:checked")].map((i) => i.value);
+const level = (P) => P >= 0.7 ? ["high", "높음"] : P >= 0.4 ? ["mid", "보통"] : ["low", "낮음"];
+const round5 = (x) => Math.round(x * 20) * 5;
+const pctText = (x) => x >= 0.975 ? "95% 이상" : x < 0.025 ? "5% 미만" : round5(x) + "%"; // 5% 단위, 양끝은 구간으로 표시
+
+function render() {
+  const rank = +document.querySelector("input[name=rank]:checked").value;
+  const pt = +$("pt").value, maxRent = +$("maxRent").value * 10000;
+  $("ptOut").textContent = pt + "점"; $("maxRentOut").textContent = $("maxRent").value >= 47 ? "제한 없음" : $("maxRent").value + "만원 이하";
+  const gus = checked($("guChips")), sts = checked($("stChips")), actual = $("showActual").checked, sort = $("sort").value;
+  let rows = L.map((r, i) => ({ r, q: pred[i], P: winProb(pred[i], rank, pt) }))
+    .filter((x) => gus.includes(x.r.gu) && sts.includes(stKey(x.r.structure)) && (x.r.rent <= maxRent || $("maxRent").value >= 47));
+  const sorters = { prob: (a, b) => b.P - a.P, rent: (a, b) => a.r.rent - b.r.rent, area: (a, b) => b.r.area - a.r.area };
+  rows.sort(sorters[sort]);
+  const tally = { high: 0, mid: 0, low: 0 }; rows.forEach((x) => { tally[level(x.P)[0]]++; });
+  $("count").textContent = rows.length ? `조건에 맞는 주택형 ${rows.length}개` : "조건에 맞는 주택형이 없습니다";
+  $("tally").innerHTML = rows.length ? `<span class="pill high">높음 ${tally.high}</span><span class="pill mid">보통 ${tally.mid}</span><span class="pill low">낮음 ${tally.low}</span>` : "";
+  if (!rows.length) { $("list").innerHTML = `<li class="empty">자치구·월세·구조 조건을 넓혀 보세요.</li>`; return; }
+  $("list").innerHTML = rows.map((x, k) => {
+    const { r, q, P } = x, [cls, lab] = level(P), pc = round5(P);
+    const title = r.name || r.addr.split(" (")[0];
+    const stn = r.st500 ? `500m 안 역 ${r.st500}` : r.st1km ? `1km 안 역 ${r.st1km}` : "1km 안 역 없음";
+    const detail = rank === 1
+      ? `<span>1순위로 마감될 확률 ${round5(q.p)}%</span><span>1순위 마감 시 예상 커트라인 ${q.mu1.toFixed(1)}점</span>`
+      : `<span>2순위 이후로 마감될 확률 ${round5(1 - q.p)}%</span><span>2순위 마감 시 예상 커트라인 ${q.mu2.toFixed(1)}점</span>`;
+    let act = "";
+    if (actual) {
+      const win = r.win_rank > rank || (r.win_rank === rank && pt >= r.win_pt);
+      act = `<span class="actual ${win ? "ok" : "no"}">실제 ${r.win_rank === 1 ? "1순위" : "2순위 이후"} ${r.win_pt}점 마감 · 이 가점이면 ${win ? "당첨" : "탈락"}</span>`;
+    }
+    return `<li class="item ${sort === "prob" && k < 5 ? "top" : ""}">
+      <div class="rk">${sort === "prob" ? `<b>${k + 1}</b>순위` : ""}</div>
+      <div><div class="name">${esc(title)}<small>${esc(r.gu)} · ${esc(r.type)}</small></div>
+        <div class="meta"><span>${r.area.toFixed(1)}㎡</span><span>월세 ${(r.rent / 10000).toFixed(1)}만원</span><span>${esc(r.structure)}</span><span>${stn}</span><span>공급 ${r.supply_type}호</span></div></div>
+      <div class="score"><span class="pill ${cls}">${lab}</span><div class="pct">${pctText(P)}</div><div class="bar"><i style="width:${Math.round(P * 100)}%"></i></div></div>
+      <div class="detail">${detail}${act}</div></li>`;
+  }).join("");
+}
+document.querySelectorAll("input, select").forEach((el) => el.addEventListener("input", render));
+render();
+</script>
